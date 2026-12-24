@@ -20,7 +20,7 @@ o Continuous Integration, Continuous Delivery i Continuous Deployment.
 
   Sprawdź: [tutorial venv](https://docs.python.org/3/tutorial/venv.html) oraz [biblioteki flask](http://flask.pocoo.org).
 
-- Uruchamianie applikacji:
+- Uruchamianie aplikacji:
 
   ```
   # jako zwykły program
@@ -46,7 +46,7 @@ o Continuous Integration, Continuous Delivery i Continuous Deployment.
 
   ```
   # aktywacja 
-  $ source .venv/Source/activate
+  $ source .venv/Scripts/activate
   ```
 
 - Integracja z TravisCI:
