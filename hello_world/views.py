@@ -12,8 +12,11 @@ def index():
     output = request.args.get('output')
     if not output:
         output = PLAIN
-    return get_formatted(msg, request.args.get('name') or moje_imie,
+    types = {'json': 'application/json', 'xml': 'application/xml'}
+    content_type = types.get(output.lower(), 'text/plain; charset=utf-8')
+    body = get_formatted(msg, request.args.get('name') or moje_imie,
                          output.lower())
+    return body, {'Content-Type': content_type}
 
 
 @app.route('/outputs')
