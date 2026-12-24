@@ -21,3 +21,7 @@ class FlaskrTestCase(unittest.TestCase):
         rv = self.app.get('/?output=xml')
         self.assertEqual(b'<greetings><name>Oliwier</name>'
                          b'<msg>Hello World!</msg></greetings>', rv.data)
+
+    def test_msg_with_name(self):
+        rv = self.app.get('/?name=apolonia')
+        self.assertEqual(b'apolonia Hello World!', rv.data)

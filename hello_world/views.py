@@ -12,7 +12,7 @@ def index():
     output = request.args.get('output')
     if not output:
         output = PLAIN
-    return get_formatted(msg, moje_imie,
+    return get_formatted(msg, request.args.get('name') or moje_imie,
                          output.lower())
 
 
