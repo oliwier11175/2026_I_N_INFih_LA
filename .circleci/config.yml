@@ -4,15 +4,54 @@ jobs:
   build-and-test:
     machine:
       image: ubuntu-2204:current
+      docker_layer_caching: true
+    environment:
+      IMAGE: oliwierstempin/hello-world-printer
     steps:
       - checkout
       - run: make deps
       - run: make lint
       - run: make test
-      - run: make docker_build
-      - run: make docker_push
+      - run: make docker_push TAG=${IMAGE}:${CIRCLE_SHA1}
+      - run: make -o docker_build docker_push
+      - run: docker manifest inspect ${IMAGE}:${CIRCLE_SHA1} > /dev/null
+
+  deploy:
+    docker:
+      - image: mcr.microsoft.com/azure-cli:latest
+    environment:
+      RESOURCE_GROUP: hello-rg
+      APP_NAME: hello-world-printer
+      IMAGE: docker.io/oliwierstempin/hello-world-printer
+    steps:
+      - run:
+          name: Login do Azure (OIDC)
+          command: |
+            az login --service-principal -u "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --federated-token "$CIRCLE_OIDC_TOKEN" --output none
+            az extension add --name containerapp --upgrade --allow-preview true
+      - run:
+          name: Deploy do Container Apps
+          command: |
+            az containerapp update -n "$APP_NAME" -g "$RESOURCE_GROUP" --image "$IMAGE:${CIRCLE_SHA1}" --revision-suffix "${CIRCLE_SHA1:0:7}"
+      - run:
+          name: Smoke test
+          command: |
+            FQDN=$(az containerapp show -n "$APP_NAME" -g "$RESOURCE_GROUP" --query properties.configuration.ingress.fqdn -o tsv)
+            for i in $(seq 1 10); do
+              curl -fsS "https://$FQDN/" && exit 0
+              sleep 5
+            done
+            echo "Aplikacja nie odpowiada" && exit 1
 
 workflows:
-  basic:
+  build-deploy:
     jobs:
-      - build-and-test
+      - build-and-test:
+          context: dockerhub
+      - deploy:
+          context: azure
+          requires:
+            - build-and-test
+          filters:
+            branches:
+              only: master
